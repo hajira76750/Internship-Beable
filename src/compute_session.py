@@ -27,8 +27,13 @@ from summarize_segments_to_one_row import summarize_segments_to_one_row
 from movement_accuracy_analysis_per_segment import movement_accuracy_analysis_per_segment
 from plot_trajectory import plot_trajectory
 from plot_segment_directional_radar import plot_segment_directional_radar
+import os
+# Try common locations for the Muscles CSV (supports different capitalizations)
+_try_paths = [
+     os.path.join("..", "Muscles", "Muscle.csv"),   
+]
 
-muscle_csv_path = 'Muscle.csv'
+muscle_csv_path = _try_paths[0]
 if not os.path.exists(muscle_csv_path):
     raise FileNotFoundError(f"Muscle.csv not found in {os.getcwd()}. Place it in the script directory.")
     
@@ -96,7 +101,7 @@ def compute_session(df_raw, session_key, date_str=None):
         merged_df['processed_subject'] = subject
         merged_df['processed_date'] = date_str
 
-        aggregated_merged_df, updated_df, unique_muscles = classify_actual_and_compensatory('Muscle.csv', all_segments_summary, merged_df)
+        aggregated_merged_df, updated_df, unique_muscles = classify_actual_and_compensatory(muscle_csv_path, all_segments_summary, merged_df)
         display(aggregated_merged_df)
    
     if not merged_df.empty:
