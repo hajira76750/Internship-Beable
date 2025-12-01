@@ -3,7 +3,7 @@
 import pandas as pd
 import numpy as np
 from target_segments import target_segments
-def summarize_segments_to_one_row(all_segments_summary, segments_df):
+'''def summarize_segments_to_one_row(all_segments_summary, segments_df):
     """
     Summarizes the concatenated segment summaries (with multiple rows per segment for directions)
     into a single-row-per-segment DataFrame.
@@ -65,6 +65,42 @@ def summarize_segments_to_one_row(all_segments_summary, segments_df):
         on=merge_keys,
         how='left'
     )
+
+    return summary_agg'''
+    
+def summarize_segments_to_one_row(all_segments_summary, segments_df):
+    if isinstance(all_segments_summary, list):
+        all_segments_summary = pd.concat(all_segments_summary, ignore_index=True)
+    elif not isinstance(all_segments_summary, pd.DataFrame):
+        raise ValueError("Input must be a pandas DataFrame or a list of DataFrames.")
+
+    summary_agg = all_segments_summary.groupby(['segment_id', 'subtype']).agg(
+        movement_count=('movement_count', 'sum'),
+
+        total_distance=('total_distance', 'sum'),
+        var_distance=('total_distance', lambda x: x.var(ddof=0)),
+        std_distance=('total_distance', lambda x: x.std(ddof=0)),
+
+        total_duration=('total_duration', 'sum'),
+        var_duration=('total_duration', lambda x: x.var(ddof=0)),
+        std_duration=('total_duration', lambda x: x.std(ddof=0)),
+
+        avg_speed=('avg_speed', 'mean'),
+        var_speed=('avg_speed', lambda x: x.var(ddof=0)),
+        std_speed=('avg_speed', lambda x: x.std(ddof=0)),
+
+        avg_acceleration=('avg_acceleration', 'mean'),
+        var_acceleration=('avg_acceleration', lambda x: x.var(ddof=0)),
+        std_acceleration=('avg_acceleration', lambda x: x.std(ddof=0)),
+
+        avg_jerk=('avg_jerk', 'mean'),
+        var_jerk=('avg_jerk', lambda x: x.var(ddof=0)),
+        std_jerk=('avg_jerk', lambda x: x.std(ddof=0)),
+    ).round(3).reset_index()
+
+    # Merge Phase info
+    segments_unique = segments_df[['segment_id', 'Phase']].drop_duplicates()
+    summary_agg = summary_agg.merge(segments_unique, on='segment_id', how='left')
 
     return summary_agg
 # example usage
