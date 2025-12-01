@@ -56,20 +56,17 @@ def calculate_metrics(df, start=None, end=None):
 
     
     # Initialize direction column
-    df_slice['direction'] = 'no movement'
-    mask_no_movement = df_slice['displacement'] < 1e-6
-    df_slice.loc[mask_no_movement, 'direction'] = 'no movement' # old
-    
-    
+    df_slice['no_movement'] = (df_slice['displacement'] < 1e-6) & (df_slice['duration'] > 0.0)
+ 
     # For rows with movement, determine direction based on angle
-    mask_right = ((df_slice['angle'] >= 337.5) | (df_slice['angle'] < 22.5)) & (~mask_no_movement)
-    mask_oblique_up_right = ((df_slice['angle'] >= 22.5) & (df_slice['angle'] < 67.5)) & (~mask_no_movement)
-    mask_upward = ((df_slice['angle'] >= 67.5) & (df_slice['angle'] < 112.5)) & (~mask_no_movement)
-    mask_oblique_up_left = ((df_slice['angle'] >= 112.5) & (df_slice['angle'] < 157.5)) & (~mask_no_movement)
-    mask_left = ((df_slice['angle'] >= 157.5) & (df_slice['angle'] < 202.5)) & (~mask_no_movement)
-    mask_oblique_down_left = ((df_slice['angle'] >= 202.5) & (df_slice['angle'] < 247.5)) & (~mask_no_movement)
-    mask_downward = ((df_slice['angle'] >= 247.5) & (df_slice['angle'] < 292.5)) & (~mask_no_movement)
-    mask_oblique_down_right = ((df_slice['angle'] >= 292.5) & (df_slice['angle'] < 337.5)) & (~mask_no_movement)
+    mask_right = ((df_slice['angle'] >= 337.5) | (df_slice['angle'] < 22.5)) & (~df_slice['no_movement'])
+    mask_oblique_up_right = ((df_slice['angle'] >= 22.5) & (df_slice['angle'] < 67.5)) & (~df_slice['no_movement'])
+    mask_upward = ((df_slice['angle'] >= 67.5) & (df_slice['angle'] < 112.5)) & (~df_slice['no_movement'])
+    mask_oblique_up_left = ((df_slice['angle'] >= 112.5) & (df_slice['angle'] < 157.5)) & (~df_slice['no_movement'])
+    mask_left = ((df_slice['angle'] >= 157.5) & (df_slice['angle'] < 202.5)) & (~df_slice['no_movement'])
+    mask_oblique_down_left = ((df_slice['angle'] >= 202.5) & (df_slice['angle'] < 247.5)) & (~df_slice['no_movement'])
+    mask_downward = ((df_slice['angle'] >= 247.5) & (df_slice['angle'] < 292.5)) & (~df_slice['no_movement'])
+    mask_oblique_down_right = ((df_slice['angle'] >= 292.5) & (df_slice['angle'] < 337.5)) & (~df_slice['no_movement'])
 
     # Update rows with direction info
     df_slice.loc[mask_right, 'direction'] = 'Right'
@@ -82,7 +79,7 @@ def calculate_metrics(df, start=None, end=None):
     df_slice.loc[mask_oblique_down_right, 'direction'] = 'Backward-Right'
 
   
-    return df_slice, mask_no_movement
+    return df_slice
 # Example usage
 #df_with_metrics,  mask_no_movement= calculate_metrics(df)
 #display(df_with_metrics.head(20))

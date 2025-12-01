@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 import pandas as pd
-def compute_no_movement_stats(df_slice, mask_no_movement):
+def compute_no_movement_stats(df_slice):
     """
     Parameters:
     - df_slice: DataFrame with 'duration' column from calculate_metrics.
@@ -11,10 +11,10 @@ def compute_no_movement_stats(df_slice, mask_no_movement):
     - Dict with 'no_movement_count', 'no_movement_duration', 'no_movement_percentage'.
     """
     # Number of rows with no movement
-    no_movement_count = mask_no_movement.sum()
+    no_movement_count = df_slice['no_movement'].sum()
     
     # Sum of durations for no-movement rows
-    no_movement_duration =df_slice.loc[mask_no_movement, 'duration'].sum()
+    no_movement_duration =df_slice.loc[df_slice['no_movement'] == True, 'duration'].sum()
     
     # Total duration 
     total_duration = round(df_slice['duration'].sum(), 3)

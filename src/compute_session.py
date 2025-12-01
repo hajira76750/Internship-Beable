@@ -67,14 +67,14 @@ def compute_session(df_raw, session_key, date_str=None):
    
     # computations
     df = timestamp_to_time_counter_seconds(df, 'time_stamp')
-    df_with_metrics, mask_no_movement = calculate_metrics(df)
-    stats = compute_no_movement_stats(df_with_metrics, mask_no_movement)
+    df_with_metrics = calculate_metrics(df)
+    stats = compute_no_movement_stats(df_with_metrics)
     #fig = plot_trajectory(df_with_metrics, title=f"Trajectory – {subject}_{filename}")
    
     # Directional summary
     summary_table = directional_summary_metrics.directional_summary_metrics(df_with_metrics)
     print(f"================== Summary table for {subject}_{filename} ==================")
-    display(summary_table)
+    #display(summary_table)
    
     # add subject/date
     summary_table['processed_subject'] = subject
@@ -92,9 +92,9 @@ def compute_session(df_raw, session_key, date_str=None):
         all_segments_summary = compute_target_segments(df_with_metrics, segments_df)
         one_row_summary = summarize_segments_to_one_row(all_segments_summary, segments_df)
         one_row_per_segment = reaction_time_and_no_movement.reaction_time_and_no_movement(
-            one_row_summary, df_with_metrics, segments_df, mask_no_movement, actual_distance=15
+            one_row_summary, df_with_metrics, segments_df, actual_distance=15
         )
-        summarized_segments = movement_accuracy_analysis_per_segment(df_with_metrics, mask_no_movement, segments_df)
+        summarized_segments = movement_accuracy_analysis_per_segment(df_with_metrics, segments_df)
         merged_df = pd.merge(one_row_per_segment, summarized_segments, on='segment_id', how='left')
        
         # add subject/date
@@ -102,7 +102,7 @@ def compute_session(df_raw, session_key, date_str=None):
         merged_df['processed_date'] = date_str
 
         aggregated_merged_df, updated_df, unique_muscles = classify_actual_and_compensatory(muscle_csv_path, all_segments_summary, merged_df)
-        display(aggregated_merged_df)
+        #display(aggregated_merged_df)
    
     if not merged_df.empty:
         plot_segment_directional_radar(merged_df)

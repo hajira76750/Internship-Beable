@@ -18,8 +18,9 @@ def directional_summary_metrics(df_with_metrics, start=None, end=None):
     - pd.DataFrame with directions as rows and metrics as columns (e.g., movement_count, total_distance, avg_speed, etc.).
     """
 
-    #extract level and trail from filename 
+    #extract level and trial from filename 
     file = current_filename
+    #file = file.replace("\\", "/")  
     if file:
         match = re.search(r'Level_(\d+)_(\d+)', file)
         if match:

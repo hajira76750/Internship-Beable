@@ -8,7 +8,7 @@ from direction_categories import DIRECTION_CATEGORIES
 from calculate_metrics import calculate_metrics
 current_filename = None
 
-def reaction_time_and_no_movement(one_row_summary, df_with_metrics, segments_df,mask_no_movement,actual_distance=None, vel_percent=0.05, disp_thresh=1.0):
+def reaction_time_and_no_movement(one_row_summary, df_with_metrics, segments_df,actual_distance=None, vel_percent=0.05, disp_thresh=1.0):
     """
     Adds reaction_time, no_movement_duration, and no_movement_percentage columns to the one-row-per-segment summary.
     Parameters:
@@ -73,10 +73,10 @@ def reaction_time_and_no_movement(one_row_summary, df_with_metrics, segments_df,
             reaction_time = np.nan
         
         # No-movement mask (no movement stats)
-        seg_mask_no_movement = mask_no_movement.iloc[start_idx:end_idx]
+       # seg_mask_no_movement = mask_no_movement.iloc[start_idx:end_idx]
         
         # No-movement duration
-        no_movement_duration = round(seg_df.loc[mask_no_movement, 'duration'].sum(), 3)
+        no_movement_duration = round(seg_df.loc[~seg_df['no_movement'], 'duration'].sum(), 3)
         
         # Total duration for the segment
         total_duration = round(seg_df['duration'].sum(), 3)

@@ -20,7 +20,7 @@ RETURN_DIRECTION_MAP = {
     'Backward-Right': 'Forward-Left'
 }
 
-def movement_accuracy_analysis_per_segment(df_with_metrics, mask_no_movement, segments_df):
+def movement_accuracy_analysis_per_segment(df_with_metrics, segments_df):
     """
     Per-segment direction analysis USING intended direction + phase logic:
         - Out phase  → expected_micro = intended direction
@@ -40,7 +40,7 @@ def movement_accuracy_analysis_per_segment(df_with_metrics, mask_no_movement, se
 
         # Slice segment frames
         seg_df = df_with_metrics.iloc[start:end].copy()
-        seg_mask_no_move = mask_no_movement.iloc[start:end]
+        seg_mask_no_move = df_with_metrics['no_movement'].iloc[start:end]
 
         # Keep movement-only frames
         movement_mask = ~seg_mask_no_move
