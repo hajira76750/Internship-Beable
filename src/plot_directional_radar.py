@@ -5,10 +5,22 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from direction_categories import DIRECTION_CATEGORIES
-def plot_directional_radar(summary_table, *metrics):
-    """
-    Simple radar plot for one metric across directions.
-    """
+_ALL_FIGS = []
+def plot_directional_radar(summary_table, *metrics,collect_only=False):
+    """Your function – unchanged behaviour + automatic PDF with 4 plots per page"""
+    global _ALL_FIGS
+    PRETTY_NAMES = {
+        'movement_count': 'Movement Count',
+        'total_duration': 'Duration',
+        'total_distance': 'Distance',
+        'avg_speed': 'Average Speed',
+        'avg_acceleration': 'Average Acceleration',
+        'avg_jerk': 'Average Jerk',
+        'reaction_time': 'Reaction Time',
+        'no_movement_percentage': 'No-Movement Percentage',
+        # add more here if needed
+    }       
+
     units = {
         'movement_count': '',
         'total_duration': ' (seconds)',
@@ -18,42 +30,48 @@ def plot_directional_radar(summary_table, *metrics):
         'avg_jerk': '(cm/s³)',
         'reaction_time': '(seconds)',
         'no_movement_percentage': ''
-    } 
+    }
     directions = DIRECTION_CATEGORIES
+    #fig = go.Figure()
     for metric in metrics:
         values = summary_table.set_index('direction').loc[directions, metric].values
-   
+
         fig = go.Figure()
         fig.add_trace(go.Scatterpolar(
             r=values,
             theta=directions,
             fill='toself',
             name=metric,
-            line_color='blue'
+            line_color='deepskyblue',
+            fillcolor='rgba(135,206,250,0.3)'
         ))
+
         unit = units.get(metric, '')
-        #max_r = np.max(values)
-        #radial_range = [0, max_r * 1.1] if max_r > 0 else [0, 1]
+        nice_name = PRETTY_NAMES.get(metric, metric.replace('_', ' ').title())
         fig.update_layout(
-            width=500,
-            height=500,
+            width=600,
+            height=600,
             polar=dict(
-                radialaxis=dict(
-                    visible=True,
-                    #range=radial_range,
-                    tickangle=0
-                ),
-                angularaxis=dict(
-                    rotation=90,  
-                    direction='clockwise'
-                )
+                radialaxis=dict(visible=True, tickangle=0),
+                angularaxis=dict(rotation=90, direction='clockwise')
             ),
-            showlegend=True,
-            title=f"Radar: {metric}{unit} by Direction"
+            #title=dict(text=f"{nice_name}", x=0.5),
+            margin=dict(t=80, b=80)
         )
-       
-        fig.show()
+        # Add common "session" title below the radar plot as an annotation
+        fig.add_annotation(
+            text="Session Analysis",
+            xref="paper",
+            yref="paper",
+            x=0.5,
+            y=-0.15,  # Positions it below the plot (adjust y if needed)
+            showarrow=False,
+            font=dict(size=18, family="Arial", color="black"),
+            align="center"
+        )
+        _ALL_FIGS.append(fig)
 
-# Example usage 
-#plot_directional_radar(summary_table, 'total_duration', 'total_distance', 'avg_speed','no_movement_count')
-
+        if not collect_only:
+            fig.show()    
+    return fig                
+        

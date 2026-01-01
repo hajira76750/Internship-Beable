@@ -5,8 +5,8 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from direction_categories import DIRECTION_CATEGORIES
-
-def plot_segment_directional_radar(one_row_per_segment, *metrics):
+_FIGS=[]
+def plot_segment_directional_radar(one_row_per_segment, *metrics,collect_only=False):
     """
     Updated to generate separate radar plots for 'Out' and 'Return' phases across 8 directions.
     For each metric, creates two plots: one for all 'Out' segments (aggregated by direction),
@@ -17,9 +17,42 @@ def plot_segment_directional_radar(one_row_per_segment, *metrics):
     Directions are ordered clockwise for consistent radar layout.
     """
     # Define the 8 directions in clockwise order (lowercased, space-separated)
+    global _FIGS
+    created_figures = []
     direction_order = DIRECTION_CATEGORIES
+
+    PRETTY_NAMES = {
+        'movement_count': 'Movement Count',
+        'total_duration': 'Duration',
+        'total_distance': 'Distance',
+        'distance': 'Distance',                    
+        'avg_speed': 'Average Speed',
+        'peak_speed': 'Peak Speed',
+        'avg_acceleration': 'Average Acceleration',
+        'avg_jerk': 'Average Jerk',
+        'reaction_time': 'Reaction Time',
+        'no_movement_percentage': 'No-Movement %',
+        'smoothness': 'Smoothness',
+        # add more if needed
+    }
+
+    UNITS = {
+        'movement_count': '',
+        'total_duration': ' (s)',
+        'total_distance': ' (cm)',
+        'distance': ' (cm)',                        # new
+        'avg_speed': ' (cm/s)',
+        'peak_speed': ' (cm/s)',
+        'avg_acceleration': ' (cm/s²)',
+        'avg_jerk': ' (cm/s³)',
+        'reaction_time': ' (s)',
+        'no_movement_percentage': ' (%)',
+        'smoothness': '',
+    }
     
     for metric in metrics:
+        nice_name = PRETTY_NAMES.get(metric, metric.replace('_', ' ').title())
+        unit = UNITS.get(metric, '')
         # Filter for 'Out' phase
         out_segments = one_row_per_segment[one_row_per_segment['phase'] == 'Out'].copy()
         if not out_segments.empty:
@@ -54,10 +87,26 @@ def plot_segment_directional_radar(one_row_per_segment, *metrics):
                         direction='clockwise'
                     )
                 ),
-                showlegend=True,
-                title=f"Radar: {metric} by Direction (Out Phase)"
+                showlegend=False,
+                #title=f"<b>{nice_name}{unit}</b><br>Out Phase – by Direction"
             )
-            fig_out.show()
+            fig_out.add_annotation(
+                text="Out",
+                xref="paper",
+                yref="paper",
+                x=0.5,
+                y=-0.15,  # Positions it below the plot (adjust y if needed)
+                showarrow=False,
+                font=dict(size=18, family="Arial", color="black"),
+                align="center"
+            )
+            
+            
+            #fig_out.show()
+            _FIGS.append(fig_out)
+            if not collect_only:
+                fig_out.show()
+            created_figures.append(fig_out)
         
         # Filter for 'Return' phase
         return_segments = one_row_per_segment[one_row_per_segment['phase'] == 'Return'].copy()
@@ -93,10 +142,27 @@ def plot_segment_directional_radar(one_row_per_segment, *metrics):
                         direction='clockwise'
                     )
                 ),
-                showlegend=True,
-                title=f"Radar: {metric} by Direction (Return Phase)"
+                showlegend=False,
+                #title=f"<b>{nice_name}{unit}</b><br>Return Phase – by Direction"
             )
-            fig_return.show()
+            fig_return.add_annotation(
+                text="Return",
+                xref="paper",
+                yref="paper",
+                x=0.5,
+                y=-0.15,  # Positions it below the plot (adjust y if needed)
+                showarrow=False,
+                font=dict(size=18, family="Arial", color="black"),
+                align="center"
+            )
+            
+            #fig_return.show()
+            _FIGS.append(fig_return)
+            if not collect_only:
+                fig_return.show()
+            created_figures.append(fig_return)
+    return created_figures
+   
 
 # Example usage (now plots 4 figures: 2 metrics x 2 phases)
 #plot_segment_directional_radar(one_row_per_segment, 'no_movement_percentage', 'reaction_time')

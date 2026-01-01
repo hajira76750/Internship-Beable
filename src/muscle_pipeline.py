@@ -207,15 +207,15 @@ def create_highlighted_svg_for_segment(seg_id=None, actual_muscles=None, compens
     
     if seg_id is not None and actual_muscles is None:
         row = df[df['segment_id'] == seg_id].iloc[0]
-        actual_muscles = {m.strip() for m in row['actual_muscles'].split(',') if m.strip()}
-        compensatory_muscles = {m.strip() for m in row['compensatory_muscles'].split(',') if m.strip()}
+        actual_muscles = {m.strip().split(':')[0].strip() for m in row['actual_muscles'].split(',') if m.strip()}
+        compensatory_muscles = {m.strip().split(':')[0].strip() for m in row['compensatory_muscles'].split(',') if m.strip()}
         direction = row['direction']
         phase = row['phase']
-        intended = row['movement_count_in_intended_direction']
-        total = row['movement_count']
+        intended =float( row['movement_count_in_intended_direction'])
+        total =float( row['movement_count'])
     else:
-        intended = movement_count_in_intended_direction
-        total = movement_count
+        intended =float( movement_count_in_intended_direction or 0)
+        total = float(movement_count or 0)
 
     actual_pct = 0.0 if total == 0 else (intended / total) * 100
     comp_pct = 100.0 - actual_pct
@@ -231,14 +231,15 @@ def create_highlighted_svg_for_segment(seg_id=None, actual_muscles=None, compens
     out = ET.Element("svg", {
         "xmlns": "http://www.w3.org/2000/svg",
         "viewBox": viewbox,
-        "width": "900", "height": "1000"
+        "width": "900", "height": "700"
     })
     ns = {'svg': 'http://www.w3.org/2000/svg'}
 
     # Color muscles
     for path in root.findall(".//svg:path", ns):
         muscle_id = path.get("id")
-        if not muscle_id: continue
+        if not muscle_id:
+            continue
         new_path = ET.SubElement(out, "path")
         new_path.set("d", path.get("d"))
         new_path.set("id", muscle_id)
@@ -248,7 +249,7 @@ def create_highlighted_svg_for_segment(seg_id=None, actual_muscles=None, compens
             new_path.set("style", f"fill:#c000ff; fill-opacity:{comp_ratio:.2f}; stroke:#8000a0; stroke-width:2;")
         else:
             new_path.set("style", FADED)
-
+        
     # ============================= TWO GRADIENT BARS SIDE BY SIDE =============================
     legend_y = 60
     bar_y = legend_y + 50

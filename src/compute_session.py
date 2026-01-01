@@ -80,7 +80,7 @@ def compute_session(df_raw, session_key, date_str=None):
     summary_table['processed_subject'] = subject
     summary_table['processed_date'] = date_str
    
-    plot_directional_radar(summary_table)
+    #plot_directional_radar(summary_table)
    
     # Segment processing
     segments_df = target_segments(df, filename)
@@ -101,11 +101,11 @@ def compute_session(df_raw, session_key, date_str=None):
         merged_df['processed_subject'] = subject
         merged_df['processed_date'] = date_str
 
-        aggregated_merged_df, updated_df, unique_muscles = classify_actual_and_compensatory(muscle_csv_path, all_segments_summary, merged_df)
+        aggregated_merged_df, updated_df, unique_muscles = classify_actual_and_compensatory(muscle_csv_path, all_segments_summary, merged_df,df_with_metrics, segments_df)
         #display(aggregated_merged_df)
    
     if not merged_df.empty:
         plot_segment_directional_radar(merged_df)
    
-    return summary_table, merged_df
+    return summary_table, aggregated_merged_df
 

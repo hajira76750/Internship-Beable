@@ -9,36 +9,59 @@ import numpy as np
 from get_subjects import get_subjects
 from process_sessions import process_sessions
 
-def dw_odir_raw(all_summaries, subjects_list):
+#new
+def dw_odir_raw(group_results):
     """
-    Concatenates directional summaries into a single master DataFrame for the pipeline.
+    Concatenates directional summaries into master DataFrames for each group in the pipeline.
+    
     INPUT:
-    - all_summaries: list of pd.DataFrame (from process_session_pipeline)
-    - subjects_list
-    
+    - group_results: list[tuple[list[pd.DataFrame], list[pd.DataFrame]]] 
+      (from process_sessions: outer list = groups, inner tuple = (all_summaries, all_segment_summaries) per group)
+   
     OUTPUT:
-    - df1
+    - master_summaries_list: list[pd.DataFrame] — one concatenated summary DF per group
     """
-    if not all_summaries:
-        print(f"No directional summaries available for selected subjects: {subjects_list}.")
-        return pd.DataFrame()
+    if not group_results:
+        print("No group results available.")
+        return []
     
-    # Validate enrichment (optional: ensure all have subject/date columns)
-    for i, summary in enumerate(all_summaries):
-        if 'processed_subject' not in summary.columns or 'processed_date' not in summary.columns:
-            print(f"Warning: Summary {i} missing enrichment columns; skipping append.")
-            continue
+    master_summaries_list = []
     
-    # Concatenate
-    df1 = pd.concat(all_summaries, ignore_index=True)
+    for group_idx, (all_summaries, _) in enumerate(group_results):  # Ignore segments
+        print(f"\n{'='*60}")
+        print(f"Processing Master Directional Tables for Group {group_idx + 1}")
+        print(f"{'='*60}")
+        
+        if not all_summaries:
+            print(f"Group {group_idx + 1}: No directional summaries available.")
+            master_summary_df = pd.DataFrame()
+        else:
+            # Validate enrichment (ensure all have subject/date columns)
+            valid_summaries = []
+            for i, summary in enumerate(all_summaries):
+                if 'processed_subject' not in summary.columns or 'processed_date' not in summary.columns:
+                    print(f"Warning: Summary {i} in Group {group_idx + 1} missing enrichment columns; skipping append.")
+                    continue
+                valid_summaries.append(summary)
+            
+            # Concatenate valid ones
+            master_summary_df = pd.concat(valid_summaries, ignore_index=True) if valid_summaries else pd.DataFrame()
+        
+        # Set pandas display options
+        pd.set_option('display.max_columns', None)
+        pd.set_option('display.width', None)
+        
+        # Display master summary
+        if not master_summary_df.empty:
+            subjects_in_group = master_summary_df['processed_subject'].unique().tolist()
+            print(f"\n{'='*50} Master Directional Summary for Group {group_idx + 1} (Subjects: {subjects_in_group}) {'='*50}")
+            display(master_summary_df)
+        else:
+            print(f"Group {group_idx + 1}: No valid directional summaries to display.")
+        
+        master_summaries_list.append(master_summary_df)
     
-    # Set pandas display options (global, but scoped here)
-    pd.set_option('display.max_columns', None)
-    pd.set_option('display.width', None)
-    
-    #print(f"\n{'='*50} Master Directional Summary for Subjects {subjects_list} {'='*50}")
-    #display(df1)
-    
-    return df1
-#dw_odir_raw(all_summaries, subjects)
+    print(f"\nDirectional aggregation complete: {len(master_summaries_list)} groups processed.")
+    return master_summaries_list
 
+#master_summaries_list = dw_odir_raw(group_results)

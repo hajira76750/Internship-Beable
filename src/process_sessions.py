@@ -11,49 +11,89 @@ from get_subjects import get_subjects
 from filter_sessions import filter_sessions
 from compute_session import compute_session
 
-def process_sessions(filtered_sessions, subjects_list, data):
+def process_sessions(sessions_groups, data,display_tables=True):
     """
-    Processes all sessions in filtered_sessions by fetching DFs from data and calling compute_session for each.   
+    Processes sessions across multiple groups, where sessions_groups is a list of dicts (one per group).
+    For each group, fetches DFs from data and calls compute_session for each session.
+    
     INPUT:
-    - filtered_sessions: dict (subject → [session_key])
-    - subjects_list: 
-    - data: global dataset, to fetch  DFs
+    - sessions_groups: list[dict[str, list[str]]] (from filter_sessions: outer list = groups, inner dict = subject → [session_keys])
+    - data: global dataset, to fetch DFs
+    
     OUTPUT:
-    - all_summaries = combined list of overall directional summaries from all sessions
-    - all_segment_summaries = combined list of segment summaries from every session
+    - group_results: list[tuple[list, list]]
+      - Each item = (all_summaries, all_segment_summaries) for one group
+      - all_summaries = list of overall directional summaries from sessions in that group
+      - all_segment_summaries = list of segment summaries from sessions in that group
     """
-    all_summaries = []
-    all_segment_summaries = []
-   
-    for subject in subjects_list:
-        if subject not in filtered_sessions:
-            print(f"Skipping subject '{subject}': Not in filtered_sessions.")
-            continue
-       
-        session_keys = filtered_sessions[subject]
-        if not session_keys:
-            print(f"No sessions for subject '{subject}.")
-            continue
-       
-        for session_key in session_keys:
-            df_raw = data[subject]['Sessions'][session_key]
-            if 'modified_date' not in df_raw.columns:
-                print(f"Skipping session '{session_key}' for '{subject}': missing 'modified_date'.")
+    group_results = []
+    
+    for group_idx, filtered_sessions in enumerate(sessions_groups):
+        print(f"\n{'='*60}")
+        print(f"Processing Group {group_idx + 1} ({len(filtered_sessions)} subjects)")
+        print(f"{'='*60}")
+        
+        all_summaries = []
+        all_segment_summaries = []
+        
+        subjects_processed = 0
+        sessions_processed = 0
+        
+        for subject, session_keys in filtered_sessions.items():
+            if not session_keys:
+                print(f"No sessions for subject '{subject}' in Group {group_idx + 1}.")
                 continue
-           
-            date_str = pd.to_datetime(df_raw['modified_date'].iloc[0]).strftime('%Y-%m-%d')
-            print(f"\n--- Processing Session: {subject}/{session_key} on {date_str} ---")
-           
-            # Process single session (pass date_str to avoid recomputation)
-            summary_table, aggregated_merged_df = compute_session(df_raw, session_key, date_str)
-           
-            # Append results
-            all_summaries.append(summary_table)
-            all_segment_summaries.append(aggregated_merged_df)
-   
-    if not all_summaries:
-        print("No summaries generated: Check filtered_sessions or data.")
-   
-    return all_summaries, all_segment_summaries
-#all_summaries, all_segment_summaries=process_sessions(sessions, subjects, data)
+            
+            subjects_processed += 1
+            
+            for session_key in session_keys:
+                df_raw = data.get(subject, {}).get('Sessions', {}).get(session_key)
+                if df_raw is None or df_raw.empty:
+                    print(f"Skipping session '{session_key}' for '{subject}': DF missing or empty.")
+                    continue
+                
+                if 'modified_date' not in df_raw.columns:
+                    print(f"Skipping session '{session_key}' for '{subject}': missing 'modified_date'.")
+                    continue
+                
+                date_str = pd.to_datetime(df_raw['modified_date'].iloc[0]).strftime('%Y-%m-%d')
+                print(f"\n--- Processing Session: {subject}/{session_key} on {date_str} (Group {group_idx + 1}) ---")
+                
+                # Process single session
+                summary_table, aggregated_merged_df = compute_session(df_raw, session_key, date_str)
+                
+                # Append to this group's results
+                all_summaries.append(summary_table)
+                all_segment_summaries.append(aggregated_merged_df)
+                sessions_processed += 1
+                # display table comment this part if display is not required 
+                if display_tables:
+                    print(f"\nSummary Table for {subject}/{session_key}:")
+                    from IPython.display import display  # Jupyter-specific
+                    display(summary_table)
+                    
+                    if not aggregated_merged_df.empty:
+                        print(f"\nSegment Table for {subject}/{session_key}:")
+                        display(aggregated_merged_df)
+                    else:
+                        print(f"No segment data for {subject}/{session_key}.")
+        
+        if subjects_processed == 0:
+            print(f"Group {group_idx + 1}: No subjects with sessions to process.")
+        else:
+            print(f"Group {group_idx + 1}: Processed {subjects_processed} subjects, {sessions_processed} sessions → {len(all_summaries)} summaries generated.")
+        
+        if not all_summaries:
+            print(f"Group {group_idx + 1}: No summaries generated.")
+        
+        group_results.append((all_summaries, all_segment_summaries))
+    
+    if not any(summaries for summaries, _ in group_results):
+        print("No summaries generated across all groups: Check sessions_groups or data.")
+    
+    print(f"\nPipeline complete: {len(group_results)} groups processed.")
+    return group_results
 
+# Example usage in pipeline
+#group_results = process_sessions(sessions_groups, data)
+#print(group_results)
