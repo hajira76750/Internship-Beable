@@ -1107,116 +1107,94 @@ def build_pages_per_segment_details(patient_metadata, segment_df, aggregated_df,
 
         # Pie chart definitions
         # Pie chart definitions (single-line titles for uniformity)
+                # === DONUT CHARTS WITH PERCENTAGE + LEGEND IN THE CENTER ===
         pie_definitions = [
-            ("Segment Duration",
+            ("Segment Duration", 
              seg_agg.get('no_movement_duration', 0),
-             seg_agg.get('total_duration', 0) - seg_agg.get('no_movement_duration', 0) or 0,
-             ["No Move", "Move"]),
+             seg_agg.get('total_duration', 0) - seg_agg.get('no_movement_duration', 0) or 0, 
+             "No Move"),
             ("Movement Direction",
              seg_agg.get('movement_count_in_intended_direction', 0),
-             seg_agg.get('movement_count', 0) - seg_agg.get('movement_count_in_intended_direction', 0) or 0,
-             ["Intended", "Other"]),
+             seg_agg.get('movement_count', 0) - seg_agg.get('movement_count_in_intended_direction', 0) or 0, 
+             "Intended"),
             ("Movement Duration",
              seg_agg.get('duration_in_intended_direction', 0),
-             seg_agg.get('total_duration', 0) - seg_agg.get('duration_in_intended_direction', 0) or 0,
-             ["Intended", "Other"]),
+             seg_agg.get('total_duration', 0) - seg_agg.get('duration_in_intended_direction', 0) or 0, 
+             "Intended"),
             ("Movement Distance",
              seg_agg.get('displacement_in_intended_direction', 0),
-             seg_agg.get('total_distance', 0) - seg_agg.get('displacement_in_intended_direction', 0) or 0,
-             ["Intended", "Other"]),
+             seg_agg.get('total_distance', 0) - seg_agg.get('displacement_in_intended_direction', 0) or 0, 
+             "Intended"),
         ]
-
+       
         pie_images = []
-        for j, (title, v1, v2, _) in enumerate(pie_definitions):
-            v1 = max(0, float(v1 or 0))  # Blue/No Move/In-Axis/etc.
+        for j, (title, v1, v2, center_label) in enumerate(pie_definitions):
+            v1 = max(0, float(v1 or 0))
             v2 = max(0, float(v2 or 0))
-            sizes = [v1,v2]  # [blue, orange]
+            sizes = [v1, v2]
             total = sum(sizes)
             if total == 0:
                 sizes = [1, 0]
+                total = 1
 
-            # Create pie chart with buffer for labels
-            fig, ax = plt.subplots(figsize=(1.7, 1.7), dpi=110)  # Slight increase to match new Image size
+            perc = round(v1 / total * 100)
+
+            fig, ax = plt.subplots(figsize=(1.75, 1.75), dpi=115)
             ax.axis('equal')
 
-            # Draw pie (blue first)
-            wedges, texts, autotexts = ax.pie(sizes, colors=['#40403F', '#FF8C00'], startangle=90,
-                                  wedgeprops={'edgecolor': 'black', 'linewidth': 0.5},
-                                  autopct='%1.0f%%', textprops={'color': 'white', 'size': 8, 'weight': 'bold'})
-            if len(autotexts) > 0:
-                autotexts[0].set_color('white')  # Blue slice percentage in white
-            if len(autotexts) > 1:
-                autotexts[1].set_color('black')  # Orange slice percentage in black
+            # Draw donut (proper width-based donut + slice percentages)
+            wedges, texts, autotexts = ax.pie(sizes, colors=['#004CFF', '#FF8C00'], startangle=90,
+                                              wedgeprops=dict(width=0.36, edgecolor='black', linewidth=0.55),
+                                              autopct='%1.0f%%', pctdistance=0.82,
+                                              textprops={'fontsize': 8, 'weight': 'bold'})
 
-            # Black circle border (unchanged)
+            # Fix text colors on slices
+            if len(autotexts) > 0:
+                autotexts[0].set_color('white')
+            if len(autotexts) > 1:
+                autotexts[1].set_color('black')
+
+            # Donut hole (white center)
+            ax.add_artist(plt.Circle((0, 0), 0.63, fc='white'))
+
+            # === PERCENTAGE + LEGEND IN THE MIDDLE ===
+            ax.text(0, 0.08, f"{perc}%", ha='center', va='center', 
+                    fontsize=14.5, fontweight='bold', color='#40403F')
+            ax.text(0, -0.21, center_label, ha='center', va='center', 
+                    fontsize=6.8, color='#40403F', fontweight='medium')
+
+            # Black outer border
             ax.add_patch(Circle((0, 0), radius=1, color='black', fill=False, lw=0.5))
 
-            # Title (single-line, uniform)
-            ax.text(-0.65, -1.35, title, ha='left', va='center', fontsize=7, color='black', weight='medium', transform=ax.transData)
-            ax.set_title('')
+            # Title (centered below for clean look)
+            ax.text(0, -1.37, title, ha='center', va='center', fontsize=7, 
+                    color='black', weight='medium')
 
-            # Fixed extents to prevent clipping (wider for labels)
-            ax.set_xlim(-1.85, 1.65)
-            ax.set_ylim(-1.6, 1.2)
+            # Clean limits
+            ax.set_xlim(-1.48, 1.48)
+            ax.set_ylim(-1.5, 1.2)
 
-            # Orange leader/label (CORRECTED: full blue offset + half orange, like original)
-            blue_full_angle = sizes[0] * 360 / total
-            orange_slice_angle = 90 + (blue_full_angle + (sizes[1] * 180 / total))
-            orange_slice_rad = np.radians(orange_slice_angle)
-            line_start_x = 0.85 * np.cos(orange_slice_rad)
-            line_start_y = 0.85 * np.sin(orange_slice_rad)
-            orange_rad = np.radians(45)  # Fixed end
-            line_end_x = 1.3 * np.cos(orange_rad)
-            line_end_y = 1.3 * np.sin(orange_rad)
-            ax.plot([line_start_x, line_end_x], [line_start_y, line_end_y], color='#FF8C00', linewidth=1, solid_capstyle='round')
-
-            # Orange label
-            orange_labels = ["Movt", "Off-axis", "Off-Axis", "Off-Axis"]
-            label_text = orange_labels[j] if j < len(orange_labels) else "Other"
-            label_x = line_end_x + (0.15 if line_end_x > 0 else -0.15)
-            label_ha = 'left' if line_end_x > 0 else 'right'
-            ax.text(label_x, line_end_y, label_text, ha=label_ha, va='center',
-                    fontsize=5.7, color='black', weight='medium')
-
-            # Blue leader/label (unchanged, already correct)
-            blue_slice_angle = 90 + (sizes[0] / 2) * 360 / total
-            blue_slice_rad = np.radians(blue_slice_angle)
-            line_start_x = 0.85 * np.cos(blue_slice_rad)
-            line_start_y = 0.85 * np.sin(blue_slice_rad)
-            blue_rad = np.radians(135)  # Fixed end
-            line_end_x = 1.3 * np.cos(blue_rad)
-            line_end_y = 1.3 * np.sin(blue_rad)
-            ax.plot([line_start_x, line_end_x], [line_start_y, line_end_y], color='#40403F', linewidth=1, solid_capstyle='round')
-
-            blue_labels = ["No Movt", "In-Axis", "In-Axis", "In-Axis"]
-            label_text = blue_labels[j] if j < len(blue_labels) else "Other"
-            label_x = line_end_x + (0.15 if line_end_x > 0 else -0.15)
-            label_ha = 'left' if line_end_x > 0 else 'right'
-            ax.text(label_x, line_end_y, label_text, ha=label_ha, va='center',
-                    fontsize=5.7, color='black', weight='medium')
-
-            # Save full square figure (no tight bbox)
-            p = os.path.join(temp_dir, f"pie_{seg_id}_{j}.png")
-            fig.savefig(p, dpi=110, facecolor='white', pad_inches=0.1, bbox_inches=None)
+            # Save (renamed to donut for clarity)
+            p = os.path.join(temp_dir, f"donut_{seg_id}_{j}.png")
+            fig.savefig(p, dpi=115, facecolor='white', bbox_inches='tight', pad_inches=0.06)
             plt.close(fig)
 
-            pie_images.append(ReportLabImage(p, width=1.65*inch, height=1.65*inch))
+            pie_images.append(ReportLabImage(p, width=1.67*inch, height=1.67*inch))
 
-        # Table: Wider cols to fill page, zero padding on ends
-        pie_width = 1.65 * inch
+        # Table: Wider cols to fill page, minimal padding
+        pie_width = 1.67 * inch
         pie_table = Table([pie_images], colWidths=[pie_width] * 4)
         pie_table.setStyle(TableStyle([
             ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-            ('LEFTPADDING', (0, 0), (0, 0), 0),       # Zero left on first
-            ('LEFTPADDING', (1, 0), (3, 0), 8),       # 8pt left on 2nd-4th
-            ('RIGHTPADDING', (0, 0), (2, 0), 8),      # 8pt right on 1st-3rd
-            ('RIGHTPADDING', (3, 0), (3, 0), 0),      # Zero right on last
-            ('TOPPADDING', (0, 0), (-1, -1), 0),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+            ('LEFTPADDING', (0, 0), (-1, -1), 4),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 4),
+            ('TOPPADDING', (0, 0), (-1, -1), 3),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
         ]))
+
         page_content.append(pie_table)
-        page_content.append(Spacer(1, 0.1 * inch))
+        page_content.append(Spacer(1, 0.08 * inch))
 
         # === Summary Section ===
         """summary_style = ParagraphStyle(
